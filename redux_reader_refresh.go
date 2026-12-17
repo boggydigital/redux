@@ -11,8 +11,10 @@ func (rdx *redux) assetsModTimes() (map[string]int64, error) {
 		if amt[asset], err = rdx.kv.FileModTime(asset); err != nil {
 			return nil, err
 		}
-		if almt := rdx.kv.LogModTime(asset); almt > amt[asset] {
+		if almt, err := rdx.kv.LogModTime(asset); err == nil && almt > amt[asset] {
 			amt[asset] = almt
+		} else if err != nil {
+			return nil, err
 		}
 	}
 	return amt, nil

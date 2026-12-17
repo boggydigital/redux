@@ -3,9 +3,10 @@ package redux
 import (
 	"encoding/gob"
 	"errors"
-	"github.com/boggydigital/kevlar"
 	"io"
 	"sync"
+
+	"github.com/boggydigital/kevlar"
 )
 
 func ErrUnknownAsset(asset string) error {
@@ -14,7 +15,7 @@ func ErrUnknownAsset(asset string) error {
 
 type redux struct {
 	dir    string
-	kv     kevlar.KeyValues
+	kv     *kevlar.Store
 	assets []string
 	akv    map[string]map[string][]string
 	lmt    map[string]int64
@@ -33,7 +34,10 @@ func newRedux(dir string, assets ...string) (*redux, error) {
 		if assetKeyValues[asset], err = loadAsset(kv, asset); err != nil {
 			return nil, err
 		}
-		amts[asset] = kv.LogModTime(asset)
+		amts[asset], err = kv.LogModTime(asset)
+		if err != nil {
+			return nil, err
+		}
 	}
 
 	return &redux{
@@ -46,9 +50,14 @@ func newRedux(dir string, assets ...string) (*redux, error) {
 	}, nil
 }
 
-func loadAsset(kv kevlar.KeyValues, asset string) (map[string][]string, error) {
+func loadAsset(kv *kevlar.Store, asset string) (map[string][]string, error) {
 
-	if !kv.Has(asset) {
+	has, err := kv.Has(asset)
+	if err != nil {
+		return nil, err
+	}
+
+	if !has {
 		return make(map[string][]string), nil
 	}
 
